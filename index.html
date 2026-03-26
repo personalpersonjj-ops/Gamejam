@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            background: black;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+
+        .phone {
+            position: fixed;
+            width: 100px;
+            height: 50px;
+            right: 2vw;
+            bottom: 35vh;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .siderb {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            top: 0;
+            left: 0;
+        }
+        
+        .sidelb {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: none;
+            top: 0;
+            left: 0;
+        }
+        
+        .sidem {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            top: 0;
+            left: 0;
+        }
+        
+        .hero {
+            position: fixed;
+            z-index: 2;
+            width: 50px;
+            height: 100px;
+            display: block;
+        }
+        
+        .active {
+            position: fixed;
+            z-index: 2;
+            width: 50px;
+            height: 100px;
+            display: none;
+        }
+
+        .knopb {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: red;
+            bottom: 50px;
+            right: 70px;
+            z-index: 3;
+            cursor: pointer;
+            border-radius: 25px;
+        }
+        
+        .knopt {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: red;
+            bottom: 110px;
+            right: 70px;
+            z-index: 3;
+            cursor: pointer;
+            border-radius: 25px;
+        }
+        
+        .knopl {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: red;
+            bottom: 60px;
+            right: 140px;
+            z-index: 3;
+            cursor: pointer;
+            border-radius: 25px;
+        }
+        
+        .knopr {
+            position: fixed;
+            width: 50px;
+            height: 50px;
+            background: red;
+            bottom: 60px;
+            right: 0px;
+            z-index: 3;
+            cursor: pointer;
+            border-radius: 25px;
+        }
+        
+        .byaka {
+            position: fixed;
+            width: 50px;
+            height: 100px;
+            display: none;
+            z-index: 5;
+        }
+        
+        .timer {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-size: 30px;
+            font-family: Arial;
+            z-index: 100;
+            background: black;
+            padding: 10px;
+            border-radius: 10px;
+        }
+        
+        .end {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            object-fit: cover;
+            z-index: 1000;
+            display: none;
+        }
+        
+        /* Подсказка для ПК */
+        .pc-controls-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            font-family: Arial;
+            font-size: 12px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            z-index: 200;
+            pointer-events: none;
+        }
+        
+        @media (max-width: 768px) {
+            .pc-controls-hint {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <img src="lb.png" class="sidelb" id="sidelb">
+    <img src="rb.png" class="siderb" id="siderb">
+    <img src="mc.png" class="sidem" id="sidem">
+    <img src="hero.png" id="hero" class="hero">
+    <img src="heroactive.png" class="active">
+    <div class="knopb" id="knopb"></div>
+    <div class="knopt" id="knopt"></div>
+    <div class="knopr" id="knopr"></div>
+    <div class="knopl" id="knopl"></div>
+    <img src="phone.png" class="phone" id="phone">
+    <img src="byaka.gif" class="byaka" id="byaka">
+    <div class="timer" id="timer">10</div>
+    <img src="end.png" class="end" id="end">
+    <div class="pc-controls-hint">WASD / Стрелки - движение</div>
+
+    <script>
+        const h = document.getElementById('hero');
+        const hActive = document.querySelector('.active');
+        const knopl = document.getElementById('knopl');
+        const knopr = document.getElementById('knopr');
+        const knopb = document.getElementById('knopb');
+        const knopt = document.getElementById('knopt');
+        const sm = document.getElementById('sidem');
+        const sl = document.getElementById('sidelb');
+        const sr = document.getElementById('siderb');
+        const byaka = document.getElementById('byaka');
+        const phone = document.getElementById('phone');
+        const timerDiv = document.getElementById('timer');
+        const endImg = document.getElementById('end');
+        
+        sm.style.display = 'block';
+        sl.style.display = 'none';
+        sr.style.display = 'none';
+        byaka.style.display = 'none';
+        endImg.style.display = 'none';
+        
+        let player = {
+            x: 100,
+            y: 100,
+            speed: 5
+        };
+        
+        let intervalId = null;
+        let timerInterval = null;
+        let survivalInterval = null;
+        let timerValue = 10;
+        let canMove = true;
+        let isActive = false;
+        let byakaStopped = false;
+        let currentSide = 'sm';
+        let timerActive = false;
+        let byakaMoving = false;
+        let survivalTime = 0;
+        let isSurviving = false;
+        let currentDangerRoom = null;
+        
+        function updateGameBounds() {
+            window.maxHeight = window.innerHeight * 0.7;
+            window.maxWidth = window.innerWidth * 0.7;
+            window.minWidth = window.innerWidth * 0.3;
+            window.minHeight = window.innerHeight * 0.3;
+            window.minmin = window.innerHeight * 0.1;
+        }
+        
+        updateGameBounds();
+        window.addEventListener('resize', () => {
+            updateGameBounds();
+            if (player.y > maxHeight - 200) player.y = maxHeight - 200;
+            if (player.y < minHeight - 100) player.y = minHeight - 100;
+            h.style.top = player.y + "px";
+            h.style.left = player.x + "px";
+            hActive.style.top = player.y + "px";
+            hActive.style.left = player.x + "px";
+        });
+        
+        function checkCollision() {
+            if(byaka.style.display === 'none') return;
+            
+            let byakaTop = parseInt(byaka.style.top);
+            let byakaLeft = parseInt(byaka.style.left);
+            let playerTop = parseInt(h.style.top);
+            let playerLeft = parseInt(h.style.left);
+            
+            let horizontalDist = Math.abs(byakaLeft - playerLeft);
+            let verticalDist = Math.abs(byakaTop - playerTop);
+            
+            if(horizontalDist < 40 && verticalDist < 80) {
+                endImg.style.display = 'block';
+                if(intervalId) clearInterval(intervalId);
+                if(timerInterval) clearInterval(timerInterval);
+                if(survivalInterval) clearInterval(survivalInterval);
+            }
+        }
+        
+        function moveByaka() {
+            if(byakaStopped || byaka.style.display === 'none') return;
+            
+            let byakaTop = parseInt(byaka.style.top);
+            let byakaLeft = parseInt(byaka.style.left);
+            let playerTop = parseInt(h.style.top);
+            let playerLeft = parseInt(h.style.left);
+            
+            if(byakaTop < playerTop) byakaTop++;
+            if(byakaTop > playerTop) byakaTop--;
+            if(byakaLeft < playerLeft) byakaLeft++;
+            if(byakaLeft > playerLeft) byakaLeft--;
+            
+            byaka.style.top = byakaTop + "px";
+            byaka.style.left = byakaLeft + "px";
+            
+            checkCollision();
+        }
+        
+        function startTimer() {
+            if(timerInterval) clearInterval(timerInterval);
+            timerValue = 10;
+            timerDiv.innerHTML = timerValue;
+            timerActive = true;
+            timerDiv.style.display = 'block';
+            
+            timerInterval = setInterval(function() {
+                if(timerValue > 0) {
+                    timerValue--;
+                    timerDiv.innerHTML = timerValue;
+                } else {
+                    clearInterval(timerInterval);
+                    timerActive = false;
+                    
+                    if(currentSide === 'sm' && !byakaMoving) {
+                        byaka.style.display = 'block';
+                        byaka.style.top = minmin + "px";
+                        byaka.style.left = (maxWidth + minWidth) / 2 + "px";
+                        if(intervalId) clearInterval(intervalId);
+                        intervalId = setInterval(moveByaka, 10);
+                        byakaMoving = true;
+                    }
+                }
+            }, 1000);
+        }
+        
+        function stopTimer() {
+            if(timerInterval) {
+                clearInterval(timerInterval);
+                timerActive = false;
+            }
+        }
+        
+        function startSurvival(side) {
+            if(survivalInterval) clearInterval(survivalInterval);
+            if(intervalId && byakaMoving) {
+                clearInterval(intervalId);
+                intervalId = null;
+            }
+            
+            survivalTime = 0;
+            isSurviving = true;
+            currentDangerRoom = side;
+            timerDiv.style.display = 'block';
+            timerDiv.innerHTML = "5";
+            
+            byaka.style.display = 'block';
+            if(side === 'sl') {
+                byaka.style.top = minmin + "px";
+                byaka.style.left = (minWidth - 80) + "px";
+            } else if(side === 'sr') {
+                byaka.style.top = minmin + "px";
+                byaka.style.left = (maxWidth + 30) + "px";
+            }
+            
+            intervalId = setInterval(moveByaka, 25);
+            byakaMoving = true;
+            
+            survivalInterval = setInterval(function() {
+                if(currentSide !== side) {
+                    if(survivalTime < 5) {
+                        clearInterval(survivalInterval);
+                        survivalInterval = null;
+                        isSurviving = false;
+                    } else {
+                        clearInterval(survivalInterval);
+                        survivalInterval = null;
+                        isSurviving = false;
+                        if(intervalId) {
+                            clearInterval(intervalId);
+                            intervalId = null;
+                        }
+                        byakaMoving = false;
+                        byaka.style.display = 'none';
+                        timerDiv.style.display = 'none';
+                    }
+                    return;
+                }
+                
+                survivalTime++;
+                timerDiv.innerHTML = 5 - survivalTime;
+                
+                if(survivalTime >= 5) {
+                    clearInterval(survivalInterval);
+                    survivalInterval = null;
+                    isSurviving = false;
+                    if(intervalId) {
+                        clearInterval(intervalId);
+                        intervalId = null;
+                    }
+                    byakaMoving = false;
+                    byaka.style.display = 'none';
+                    timerDiv.style.display = 'none';
+                }
+            }, 1000);
+        }
+        
+        phone.addEventListener('click', function() {
+            if(isActive) return;
+            
+            isActive = true;
+            canMove = false;
+            h.style.left = player.x + "px";
+            h.style.top = player.y + "px";
+            h.style.display = 'none';
+            hActive.style.top = h.style.top;
+            hActive.style.left = h.style.left;
+            hActive.style.display = 'block';
+            
+            byakaStopped = true;
+            
+            setTimeout(function() {
+                isActive = false;
+                canMove = true;
+                h.style.display = 'block';
+                hActive.style.display = 'none';
+                
+                setTimeout(function() {
+                    byakaStopped = false;
+                }, 2000);
+            }, 1000);
+        });
+        
+        function gh() {
+            if(!canMove || isActive) return;
+            player.y -= player.speed;
+            h.style.top = player.y + "px";
+            hActive.style.top = player.y + "px";
+            si();
+        }
+        
+        function gg() {
+            if(!canMove || isActive) return;
+            player.x -= player.speed;
+            h.style.left = player.x + "px";
+            hActive.style.left = player.x + "px";
+            si();
+        }
+        
+        function gt() {
+            if(!canMove || isActive) return;
+            player.x += player.speed;
+            h.style.left = player.x + "px";
+            hActive.style.left = player.x + "px";
+            si();
+        }
+        
+        function gu() {
+            if(!canMove || isActive) return;
+            player.y += player.speed;
+            h.style.top = player.y + "px";
+            hActive.style.top = player.y + "px";
+            si();
+        }
+        
+        knopt.addEventListener('touchstart', gh);
+        knopl.addEventListener('touchstart', gg);
+        knopr.addEventListener('touchstart', gt);
+        knopb.addEventListener('touchstart', gu);
+        
+        knopt.addEventListener('click', gh);
+        knopl.addEventListener('click', gg);
+        knopr.addEventListener('click', gt);
+        knopb.addEventListener('click', gu);
+        
+        window.addEventListener('keydown', function(e) {
+            if(!canMove || isActive) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    e.preventDefault();
+                    gh();
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    e.preventDefault();
+                    gg();
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    e.preventDefault();
+                    gt();
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    e.preventDefault();
+                    gu();
+                    break;
+            }
+        });
+        
+        function start() {
+            if(sr.style.display === 'block'){
+                currentSide = 'sr';
+                stopTimer();
+                startSurvival('sr');
+            }
+            if(sm.style.display === 'block'){
+                currentSide = 'sm';
+                
+                if(isSurviving) {
+                    timerDiv.style.display = 'block';
+                    timerDiv.innerHTML = Math.ceil(5 - survivalTime);
+                } else {
+                    if(survivalInterval) {
+                        clearInterval(survivalInterval);
+                        survivalInterval = null;
+                    }
+                    isSurviving = false;
+                    currentDangerRoom = null;
+                    
+                    if(!byakaMoving) {
+                        timerDiv.style.display = 'block';
+                        startTimer();
+                    } else {
+                        timerDiv.style.display = 'none';
+                    }
+                }
+            }
+            if(sl.style.display === 'block'){
+                currentSide = 'sl';
+                stopTimer();
+                startSurvival('sl');
+            }
+        }
+        
+        function si() {
+            if(player.y > maxHeight - 200) {
+                player.y = maxHeight - 200;
+                h.style.top = player.y + "px";
+                hActive.style.top = player.y + "px";
+            }
+            
+            if(player.y < minHeight - 100) {
+                player.y = minHeight - 100;
+                h.style.top = player.y + "px";
+                hActive.style.top = player.y + "px";
+            }
+            
+            if(player.x > maxWidth - 50 && sm.style.display === 'block') {
+                player.x = minWidth - 100;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+                sm.style.display = "none";
+                sr.style.display = "block";
+                start();
+            }
+            
+            if(player.x < minWidth - 100 && sm.style.display === 'block') {
+                player.x = maxWidth - 50;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+                sm.style.display = "none";
+                sl.style.display = "block";
+                start();
+            }
+            if(player.x < minWidth - 100 && sr.style.display === 'block') {
+                player.x = maxWidth - 50;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+                sm.style.display = "block";
+                sr.style.display = "none";
+                start();
+            }
+            if(player.x > maxWidth - 50 && sl.style.display === 'block') {
+                player.x = minWidth - 100;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+                sm.style.display = "block";
+                sl.style.display = "none";
+                start();
+            }
+            if(player.x > maxWidth - 50 && sr.style.display === 'block') {
+                player.x = maxWidth - 50;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+            }
+            if(player.x < minWidth - 100 && sl.style.display === 'block') {
+                player.x = minWidth - 100;
+                h.style.left = player.x + "px";
+                hActive.style.left = player.x + "px";
+            }
+        }
+        
+        start();
+        
+        endImg.addEventListener('click', function() {
+
+            if(intervalId) clearInterval(intervalId);
+            if(timerInterval) clearInterval(timerInterval);
+            if(survivalInterval) clearInterval(survivalInterval);
+            
+            intervalId = null;
+            timerInterval = null;
+            survivalInterval = null;
+            byakaMoving = false;
+            isSurviving = false;
+            byakaStopped = false;
+            isActive = false;
+            canMove = true;
+            
+            player.x = 100;
+            player.y = 100;
+            h.style.display = 'block';
+            hActive.style.display = 'none';
+            h.style.top = player.y + "px";
+            h.style.left = player.x + "px";
+            
+            sm.style.display = 'block';
+            sl.style.display = 'none';
+            sr.style.display = 'none';
+            currentSide = 'sm';
+            
+            byaka.style.display = 'none';
+            endImg.style.display = 'none';
+            
+            startTimer();
+        });
+    </script>
+</body>
+</html>
